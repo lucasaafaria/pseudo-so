@@ -72,6 +72,16 @@ inline int run_all_tests() {
     }                                                                       \
   } while (false)
 
+// Like CHECK, but ends the test on failure. Use it before code that would crash if the
+// condition were false, such as indexing a vector after checking its size.
+#define REQUIRE(condition)                                                  \
+  do {                                                                      \
+    if (!(condition)) {                                                     \
+      test::report_failure(__FILE__, __LINE__, "REQUIRE(" #condition ")");  \
+      return;                                                               \
+    }                                                                       \
+  } while (false)
+
 #define CHECK_EQ(actual, expected)                                          \
   do {                                                                      \
     const auto& actual_value = (actual);                                    \
@@ -81,6 +91,22 @@ inline int run_all_tests() {
       message << "CHECK_EQ(" #actual ", " #expected "): got "               \
               << actual_value << ", expected " << expected_value;           \
       test::report_failure(__FILE__, __LINE__, message.str());              \
+    }                                                                       \
+  } while (false)
+
+#define CHECK_THROWS(expression, ExceptionType)                             \
+  do {                                                                      \
+    bool threw_expected_exception = false;                                  \
+    try {                                                                   \
+      (void)(expression);                                                   \
+    } catch (const ExceptionType&) {                                        \
+      threw_expected_exception = true;                                      \
+    } catch (...) {                                                         \
+    }                                                                       \
+    if (!threw_expected_exception) {                                        \
+      test::report_failure(__FILE__, __LINE__,                              \
+                           "CHECK_THROWS(" #expression ", " #ExceptionType  \
+                           "): expected exception was not thrown");         \
     }                                                                       \
   } while (false)
 

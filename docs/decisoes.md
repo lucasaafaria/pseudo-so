@@ -100,6 +100,47 @@ Decisões ainda em aberto ficam na seção [Decisões pendentes](#decisões-pend
 - **Motivo:** permite testar cada módulo isoladamente, mostra todos os erros de uma execução e
   não adiciona nenhuma dependência.
 
+## D06 — Leitura dos arquivos de entrada
+
+- **Data:** 03/12/2026
+- **Contexto:** os três arquivos `.txt` precisam virar estruturas de dados. A especificação não
+  diz o que fazer com linhas malformadas, e os arquivos de teste da professora podem ter sido
+  criados em outro sistema (fim de linha `\r\n`, espaços ou linhas em branco sobrando).
+- **Opções consideradas:**
+  - **Entrada das funções:** receber o caminho do arquivo ou receber um `std::istream`.
+  - **Linha malformada:** ignorar a linha e continuar; devolver um valor opcional (`std::optional`);
+    ou lançar uma exceção com o número da linha.
+  - **Espaços e linhas em branco:** exigir o formato exato ou tolerar variações.
+  - **Nome de arquivo:** `char` (a especificação fala em "uma letra") ou `std::string`.
+- **Decisão:**
+  - As funções recebem `std::istream`; só o `main` abre arquivos.
+  - Linha malformada lança `ParseError` com o número da linha; o programa encerra com mensagem.
+  - Espaços ao redor dos campos, `\r` no fim da linha e linhas em branco são ignorados.
+  - Nome de arquivo é `std::string`.
+  - O parser valida apenas a **forma** (quantidade de campos, campos numéricos, código de
+    operação). Regras de significado, como prioridade entre 0 e 3 ou processo inexistente, ficam
+    nos módulos que usam os dados.
+- **Motivo:** com `istream` os testes usam texto em memória, sem arquivos auxiliares. Ignorar uma
+  linha silenciosamente mudaria a numeração dos PIDs e produziria uma saída errada sem aviso; a
+  exceção torna o erro visível. A tolerância a espaços evita falhas por diferenças triviais entre
+  máquinas.
+
+## D07 — Uso do prefixo `std::`
+
+- **Data:** 03/12/2026
+- **Contexto:** repetir `std::` em todo lugar deixa o código carregado.
+- **Opções consideradas:**
+  - **`std::` sempre explícito:** sem risco de conflito, porém verboso.
+  - **`using namespace std`:** elimina o prefixo, mas traz todos os nomes da biblioteca padrão
+    (`queue`, `list`, `count`, `find`, `move`...), que podem colidir com nomes do próprio projeto.
+    Em cabeçalhos, afetaria todos os arquivos que os incluem.
+  - **Declarações `using` específicas:** importar apenas os nomes mais usados, como
+    `using std::string;` e `using std::vector;`.
+- **Decisão:** declarações `using` específicas nos arquivos `.cpp`. Cabeçalhos (`.hpp`) sempre
+  escrevem `std::` por extenso.
+- **Motivo:** remove a maior parte da repetição sem risco de colisão de nomes e mantém claro o
+  que pertence à biblioteca padrão.
+
 ---
 
 ## Observações sobre a especificação
