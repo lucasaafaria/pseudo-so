@@ -5,59 +5,91 @@
 
 namespace {
 
-bool is_non_negative(const DeviceCounts& counts) {
-  return counts.printers >= 0 && counts.scanners >= 0 && counts.modems >= 0 &&
-         counts.sata_drives >= 0;
+const int NOT_REQUESTED = 0;
+
+// Indexed by DeviceType, so every device type can be handled by the same loop.
+using PerDeviceType = std::array<int, ResourceManager::DEVICE_TYPE_COUNT>;
+
+const PerDeviceType UNIT_COUNTS = {
+    ResourceManager::PRINTER_COUNT,
+    ResourceManager::SCANNER_COUNT,
+    ResourceManager::MODEM_COUNT,
+    ResourceManager::SATA_DRIVE_COUNT,
+};
+
+PerDeviceType requested_units(const DeviceRequest& request) {
+  return {request.printer, request.scanner, request.modem, request.sata_drive};
 }
 
-bool fits_within(const DeviceCounts& request, const DeviceCounts& limit) {
-  return request.printers <= limit.printers && request.scanners <= limit.scanners &&
-         request.modems <= limit.modems && request.sata_drives <= limit.sata_drives;
-}
-
-DeviceCounts add(const DeviceCounts& left, const DeviceCounts& right) {
-  return {left.printers + right.printers, left.scanners + right.scanners,
-          left.modems + right.modems, left.sata_drives + right.sata_drives};
-}
-
-DeviceCounts subtract(const DeviceCounts& left, const DeviceCounts& right) {
-  return {left.printers - right.printers, left.scanners - right.scanners,
-          left.modems - right.modems, left.sata_drives - right.sata_drives};
+bool unit_exists(int type, int unit_number) {
+  return unit_number >= 1 && unit_number <= UNIT_COUNTS[type];
 }
 
 }  // namespace
 
-bool ResourceManager::can_ever_satisfy(const DeviceCounts& request) {
-  return is_non_negative(request) && fits_within(request, TOTAL_DEVICES);
+ResourceManager::ResourceManager() {
+  for (auto& units : owner_) {
+    units.fill(NO_OWNER);
+  }
 }
 
-bool ResourceManager::acquire(int pid, const DeviceCounts& request) {
+bool ResourceManager::can_ever_satisfy(const DeviceRequest& request) {
+  const PerDeviceType units = requested_units(request);
+  for (int type = 0; type < DEVICE_TYPE_COUNT; ++type) {
+    if (units[type] != NOT_REQUESTED && !unit_exists(type, units[type])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool ResourceManager::acquire(int pid, const DeviceRequest& request) {
   if (!can_ever_satisfy(request)) {
     throw std::invalid_argument("P" + std::to_string(pid) +
-                                " requests devices that do not exist");
+                                " requests a device that does not exist");
   }
   if (held_by_pid_.count(pid) > 0) {
     throw std::logic_error("P" + std::to_string(pid) + " already acquired its devices");
   }
-  if (!fits_within(request, available_)) {
-    return false;
+
+  const PerDeviceType units = requested_units(request);
+  for (int type = 0; type < DEVICE_TYPE_COUNT; ++type) {
+    if (units[type] != NOT_REQUESTED && owner_[type][units[type] - 1] != NO_OWNER) {
+      return false;
+    }
   }
 
-  available_ = subtract(available_, request);
+  for (int type = 0; type < DEVICE_TYPE_COUNT; ++type) {
+    if (units[type] != NOT_REQUESTED) {
+      owner_[type][units[type] - 1] = pid;
+    }
+  }
   held_by_pid_[pid] = request;
   return true;
 }
 
 void ResourceManager::release(int pid) {
-  const auto held = held_by_pid_.find(pid);
-  if (held == held_by_pid_.end()) {
+  if (held_by_pid_.erase(pid) == 0) {
     throw std::logic_error("P" + std::to_string(pid) + " has no devices to release");
   }
-  available_ = add(available_, held->second);
-  held_by_pid_.erase(held);
+  for (auto& units : owner_) {
+    for (int& owner : units) {
+      if (owner == pid) {
+        owner = NO_OWNER;
+      }
+    }
+  }
 }
 
-DeviceCounts ResourceManager::held_by(int pid) const {
+bool ResourceManager::is_free(DeviceType type, int unit_number) const {
+  const int type_index = static_cast<int>(type);
+  if (!unit_exists(type_index, unit_number)) {
+    throw std::invalid_argument("device unit " + std::to_string(unit_number) + " does not exist");
+  }
+  return owner_[type_index][unit_number - 1] == NO_OWNER;
+}
+
+DeviceRequest ResourceManager::held_by(int pid) const {
   const auto held = held_by_pid_.find(pid);
-  return held == held_by_pid_.end() ? DeviceCounts{} : held->second;
+  return held == held_by_pid_.end() ? DeviceRequest{} : held->second;
 }
