@@ -24,6 +24,18 @@ make
 ./dispatcher processes.txt files.txt string.txt
 ```
 
+Exemplo da especificação:
+
+```bash
+./dispatcher examples/spec/processes.txt examples/spec/files.txt examples/spec/string.txt
+```
+
+Exemplo com preempção, disputa de dispositivo e processo rejeitado:
+
+```bash
+./dispatcher examples/mixed/processes.txt examples/mixed/files.txt examples/mixed/string.txt
+```
+
 ## Testar
 
 ```bash
@@ -35,5 +47,6 @@ make test
 | Caminho | Conteúdo |
 |---|---|
 | `src/` | Código-fonte do pseudo-SO |
+| `examples/` | Arquivos de entrada de exemplo |
 | `tests/` | Testes unitários e o mini framework de testes (`test_framework.hpp`) |
 | `docs/decisoes.md` | Registro das decisões de projeto e das alternativas consideradas |

@@ -24,6 +24,7 @@ class Process {
   int pid() const { return pid_; }
   int arrival_time() const { return spec_.arrival_time; }
   int priority() const { return priority_; }
+  int initial_priority() const { return spec_.priority; }
   int total_cpu_time() const { return spec_.cpu_time; }
   int remaining_cpu_time() const { return spec_.cpu_time - executed_instructions_; }
   int executed_instructions() const { return executed_instructions_; }
