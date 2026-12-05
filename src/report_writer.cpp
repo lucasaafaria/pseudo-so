@@ -78,9 +78,10 @@ void ReportWriter::cpu_given_to(const Process& process) {
 
   start_block();
   output_ << "process " << process.pid() << " =>\n";
-  if (is_first_time_on_cpu) {
-    output_ << "P" << process.pid() << " STARTED\n";
-  }
+}
+
+void ReportWriter::process_started(const Process& process) {
+  output_ << "P" << process.pid() << " STARTED\n";
 }
 
 void ReportWriter::instruction_executed(const Process& process) {

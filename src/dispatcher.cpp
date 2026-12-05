@@ -126,6 +126,8 @@ void Dispatcher::admit_waiting_processes() {
     }
     memory_.allocate(process->pid(), partition, frames);
     queues_.admit(*process);
+    thread_by_pid_[process->pid()] = std::make_unique<ProcessThread>(
+        [this, process] { execute_instruction_of(*process); });
   }
 }
 
@@ -138,10 +140,23 @@ bool Dispatcher::run_one_instruction() {
   }
 
   report_.cpu_given_to(*running_);
-  reference_pages_of_next_instruction(*running_);
-  running_->execute_instruction();
-  report_.instruction_executed(*running_);
+  thread_by_pid_.at(running_->pid())->run_one_instruction();
   return true;
+}
+
+// Runs on the thread of the process, while the dispatcher thread waits for it.
+void Dispatcher::execute_instruction_of(Process& process) {
+  if (process.executed_instructions() == 0) {
+    report_.process_started(process);
+  }
+
+  reference_pages_of_next_instruction(process);
+  process.execute_instruction();
+  report_.instruction_executed(process);
+
+  if (!process.has_remaining_work()) {
+    report_.process_finished(process);
+  }
 }
 
 // The reference string is spread evenly over the instructions of the process: with 12
@@ -178,7 +193,7 @@ void Dispatcher::settle_running_process() {
 }
 
 void Dispatcher::finish(Process& process) {
-  report_.process_finished(process);
+  thread_by_pid_.erase(process.pid());
   process.terminate();
   memory_.release(process.pid());
   resources_.release(process.pid());

@@ -25,6 +25,7 @@ class ReportWriter {
   // Call before every instruction. Prints the "dispatcher =>" block the first time a process
   // gets the CPU, and a "process N =>" header whenever the CPU changes hands.
   void cpu_given_to(const Process& process);
+  void process_started(const Process& process);
   void instruction_executed(const Process& process);
   void process_finished(const Process& process);
 

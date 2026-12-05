@@ -1,6 +1,8 @@
 #ifndef DISPATCHER_HPP
 #define DISPATCHER_HPP
 
+#include <map>
+#include <memory>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -10,6 +12,7 @@
 #include "memory_manager.hpp"
 #include "process.hpp"
 #include "process_queues.hpp"
+#include "process_thread.hpp"
 #include "report_writer.hpp"
 #include "resource_manager.hpp"
 
@@ -24,6 +27,10 @@ struct SimulationInput {
 // processes whose memory and devices are free, runs one instruction, and preempts or finishes
 // the process that ran. Once every process is done it performs the file operations and prints
 // the disk map and the page fault counts.
+//
+// Every admitted process executes its instructions on a thread of its own. The dispatcher
+// hands the CPU to one process thread at a time and waits for it (see ProcessThread), so the
+// simulation stays deterministic.
 class Dispatcher {
  public:
   // Process IDs follow the order of input.processes. Throws std::invalid_argument if a
@@ -38,6 +45,7 @@ class Dispatcher {
   void receive_arrivals();
   void admit_waiting_processes();
   bool run_one_instruction();
+  void execute_instruction_of(Process& process);
   void reference_pages_of_next_instruction(const Process& process);
   void settle_running_process();
   void finish(Process& process);
@@ -67,6 +75,9 @@ class Dispatcher {
   std::size_t arrivals_received_ = 0;
   std::vector<bool> was_rejected_;
   std::size_t settled_process_count_ = 0;  // finished or rejected
+
+  // Declared last so the threads are joined before anything they use is destroyed.
+  std::map<int, std::unique_ptr<ProcessThread>> thread_by_pid_;
 };
 
 #endif  // DISPATCHER_HPP
