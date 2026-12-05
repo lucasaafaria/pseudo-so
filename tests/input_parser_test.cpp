@@ -167,6 +167,11 @@ TEST(file_system_rejects_operation_with_too_few_fields) {
   CHECK_THROWS(file_system_from("10\n0\n0\n"), ParseError);
 }
 
+TEST(file_system_rejects_empty_file_name) {
+  CHECK_THROWS(file_system_from("10\n1\n, 0, 2\n"), ParseError);
+  CHECK_THROWS(file_system_from("10\n0\n0, 1, \n"), ParseError);
+}
+
 TEST(file_system_rejects_missing_header_lines) {
   CHECK_THROWS(file_system_from(""), ParseError);
   CHECK_THROWS(file_system_from("10\n"), ParseError);

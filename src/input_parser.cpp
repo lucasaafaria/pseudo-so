@@ -83,6 +83,13 @@ namespace {
     }
   }
 
+  string to_file_name(const string& field, int line_number) {
+    if (field.empty()) {
+      throw parse_error(line_number, "missing file name");
+    }
+    return field;
+  }
+
   ProcessSpec parse_process(const vector<string>& fields, int line_number) {
     require_field_count(fields, PROCESS_FIELD_COUNT, line_number, "process");
 
@@ -102,7 +109,7 @@ namespace {
     require_field_count(fields, SEGMENT_FIELD_COUNT, line_number, "occupied segment");
 
     DiskSegment segment;
-    segment.file_name = fields[0];
+    segment.file_name = to_file_name(fields[0], line_number);
     segment.first_block = to_int(fields[1], line_number);
     segment.block_count = to_int(fields[2], line_number);
     return segment;
@@ -117,7 +124,7 @@ namespace {
 
     FileOperation operation;
     operation.process_id = to_int(fields[0], line_number);
-    operation.file_name = fields[2];
+    operation.file_name = to_file_name(fields[2], line_number);
 
     const int operation_code = to_int(fields[1], line_number);
     if (operation_code == static_cast<int>(FileOperationType::Create)) {
